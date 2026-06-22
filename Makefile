@@ -10,7 +10,7 @@ seeds:
 	. .venv/bin/activate && python scripts/generate_seeds.py
 
 build: seeds
-	. .venv/bin/activate && dbt build
+	. .venv/bin/activate && dbt seed && dbt build --exclude resource_type:seed
 
 test:
 	. .venv/bin/activate && dbt test
