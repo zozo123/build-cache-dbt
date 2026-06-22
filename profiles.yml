@@ -11,5 +11,7 @@ build_cache:
       threads: 4
     ci:
       type: duckdb
-      path: ":memory:"
+      # A persistent file (not :memory:) so seeds loaded by `dbt seed` survive
+      # into the subsequent `dbt build`/`mf` commands within the CI job.
+      path: "ci.duckdb"
       threads: 4

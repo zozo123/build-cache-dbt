@@ -28,9 +28,10 @@ uv pip install -r requirements.txt
 # 2. generate the synthetic seed data (deterministic)
 python scripts/generate_seeds.py
 
-# 3. build + test everything on DuckDB
+# 3. build + test everything on DuckDB (seed first: staging reads via source(),
+#    which dbt cannot auto-order after the seed that fills it)
 export DBT_PROFILES_DIR=$PWD
-dbt build
+dbt seed && dbt build --exclude resource_type:seed
 
 # 4. query the headline KPI through the semantic layer
 dbt parse

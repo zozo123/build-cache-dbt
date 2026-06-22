@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DBT_PROFILES_DIR: ${{ github.workspace }}
+      DBT_TARGET: ci
     steps:
       - uses: actions/checkout@v4
 
@@ -26,14 +27,20 @@ jobs:
       - name: Generate seed data
         run: python scripts/generate_seeds.py
 
+      # Seeds stand in for raw sources here; load them first so the staging
+      # models (which read via source()) find the tables. dbt has no dependency
+      # edge from a source() to the seed that populates it, so we order it.
+      - name: dbt seed
+        run: dbt seed
+
       - name: dbt build (run + test + contracts)
-        run: dbt build --target ci
+        run: dbt build --exclude resource_type:seed
 
       - name: dbt parse (validate semantic layer)
-        run: dbt parse --target ci
+        run: dbt parse
 
       - name: Resolve KPI through the semantic layer
-        run: mf query --metrics cache_hit_rate,cpu_hours_saved --group-by metric_time__year --target ci
+        run: mf query --metrics cache_hit_rate,cpu_hours_saved --group-by metric_time__year
 
   agent-guardrail:
     name: agent-guardrail (execution-plane surfaces)
