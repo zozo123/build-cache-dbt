@@ -1,17 +1,27 @@
 # Self-contained DuckDB profile. No secrets, no network.
-# `dev` writes to a local file db; `ci` uses an in-process db so GitHub Actions
-# needs nothing but `dbt build`. Swap `type:` to snowflake/bigquery/clickhouse
-# to point the same models at a real warehouse (see docs/adr/0001-where-to-run-dbt.md).
+# A single `dev` target backed by a persistent file: seeds loaded by `dbt seed`
+# survive into the subsequent `dbt build` / `mf query` steps (in CI and locally),
+# and MetricFlow resolves against this default target.
+#
+# To point the same models at a real warehouse, add another output and switch
+# `target:` (or pass `-t`). See docs/adr/0001-where-to-run-dbt.md for the
+# per-environment least-privilege role pattern. Example (commented):
+#
+#   prod:
+#     type: snowflake
+#     account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+#     user: "{{ env_var('SNOWFLAKE_USER') }}"
+#     authenticator: oauth
+#     token: "{{ env_var('SNOWFLAKE_OAUTH_TOKEN') }}"   # short-lived, brokered
+#     role: BUILD_CACHE_PROD          # least-privilege, prod-only on the CI runner
+#     database: ANALYTICS
+#     warehouse: TRANSFORMING
+#     schema: build_cache
+#     threads: 8
 build_cache:
   target: dev
   outputs:
     dev:
       type: duckdb
       path: "{{ env_var('DBT_DUCKDB_PATH', 'build_cache.duckdb') }}"
-      threads: 4
-    ci:
-      type: duckdb
-      # A persistent file (not :memory:) so seeds loaded by `dbt seed` survive
-      # into the subsequent `dbt build`/`mf` commands within the CI job.
-      path: "ci.duckdb"
       threads: 4
