@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: build_monitor
+    description: >
+      Raw build-cache / build-monitor telemetry emitted by the distributed build
+      system. In this self-contained demo the tables are loaded from seeds; in
+      production they are landed by the ingestion pipeline and these declarations
+      carry freshness thresholds.
+    schema: "{{ target.schema }}"
+    tables:
+      - name: seed_agents
+        description: Helper machines that execute distributed build tasks.
+      - name: seed_builds
+        description: One row per build run.
+      - name: seed_build_tasks
+        description: One row per compile/link/codegen task within a build (cache grain).

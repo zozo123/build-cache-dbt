@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: stg_agents
+    description: Cleaned agents (helper machines).
+    columns:
+      - name: agent_id
+        description: Surrogate key for an agent.
+        data_tests: [not_null, unique]
+      - name: cores
+        data_tests: [not_null]
+      - name: is_cloud
+        data_tests: [not_null]
+
+  - name: stg_builds
+    description: Cleaned build runs.
+    columns:
+      - name: build_id
+        description: Surrogate key for a build.
+        data_tests: [not_null, unique]
+      - name: build_type
+        data_tests:
+          - accepted_values:
+              values: ['ci', 'local', 'release']
+      - name: duration_seconds
+        data_tests: [not_null]
+
+  - name: stg_build_tasks
+    description: Cleaned build tasks (cache grain).
+    columns:
+      - name: task_id
+        description: Surrogate key for a task.
+        data_tests: [not_null, unique]
+      - name: build_id
+        description: FK to stg_builds.
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_builds')
+              field: build_id
+      - name: agent_id
+        description: FK to stg_agents.
+        data_tests:
+          - relationships:
+              to: ref('stg_agents')
+              field: agent_id
+      - name: cache_status
+        data_tests:
+          - accepted_values:
+              values: ['hit', 'miss', 'skip']

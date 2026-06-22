@@ -1,0 +1,42 @@
+name: 'build_cache'
+version: '1.0.0'
+config-version: 2
+
+# This project is self-contained: it runs end-to-end on DuckDB with no external
+# credentials. The same models port to Snowflake/BigQuery/ClickHouse by swapping
+# the adapter in profiles.yml — no SQL changes required.
+profile: 'build_cache'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Build-cache telemetry is modeled in three layers:
+#   staging  -> 1:1 cleaned views over raw sources
+#   marts    -> business-facing facts/dims (the data mart)
+models:
+  build_cache:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+
+seeds:
+  build_cache:
+    seed_agents:
+      +column_types:
+        agent_id: varchar
+    seed_builds:
+      +column_types:
+        build_id: varchar
+    seed_build_tasks:
+      +column_types:
+        task_id: varchar
+        build_id: varchar

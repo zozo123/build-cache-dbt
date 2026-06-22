@@ -1,0 +1,22 @@
+# dbt
+target/
+dbt_packages/
+logs/
+.user.yml
+
+# duckdb local databases
+*.duckdb
+*.duckdb.wal
+
+# generated seed data (recreate with scripts/generate_seeds.py)
+seeds/*.csv
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# os / editor
+.DS_Store
+.vscode/
+.idea/

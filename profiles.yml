@@ -1,0 +1,15 @@
+# Self-contained DuckDB profile. No secrets, no network.
+# `dev` writes to a local file db; `ci` uses an in-process db so GitHub Actions
+# needs nothing but `dbt build`. Swap `type:` to snowflake/bigquery/clickhouse
+# to point the same models at a real warehouse (see docs/adr/0001-where-to-run-dbt.md).
+build_cache:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'build_cache.duckdb') }}"
+      threads: 4
+    ci:
+      type: duckdb
+      path: ":memory:"
+      threads: 4
