@@ -1,0 +1,107 @@
+version: 2
+
+# Governed metrics. The headline KPI is cache_hit_rate; the rest are supporting
+# metrics. Defined once here so BI never hand-rolls metric SQL.
+#
+# In MetricFlow, ratio/derived metrics reference other METRICS (not raw
+# measures), so each measure used in a composite is first wrapped as a simple
+# metric below.
+metrics:
+  # ──────────────── simple metrics (wrap the 10 measures) ────────────────
+  - name: total_tasks
+    label: "Total Build Tasks"
+    type: simple
+    type_params: { measure: task_count }
+
+  - name: total_builds
+    label: "Total Builds"
+    type: simple
+    type_params: { measure: build_count }
+
+  - name: cache_hits
+    label: "Cache Hits"
+    type: simple
+    type_params: { measure: cache_hits }
+
+  - name: cache_misses
+    label: "Cache Misses"
+    type: simple
+    type_params: { measure: cache_misses }
+
+  - name: cacheable_tasks
+    label: "Cacheable Tasks"
+    type: simple
+    type_params: { measure: cacheable_tasks }
+
+  - name: remote_tasks
+    label: "Remote Tasks"
+    type: simple
+    type_params: { measure: remote_tasks }
+
+  - name: active_agents
+    label: "Active Agents"
+    type: simple
+    type_params: { measure: active_agents }
+
+  - name: cpu_seconds_total
+    label: "CPU Seconds Consumed"
+    type: simple
+    type_params: { measure: cpu_seconds }
+
+  - name: cpu_seconds_saved_total
+    label: "CPU Seconds Saved by Cache"
+    type: simple
+    type_params: { measure: cpu_seconds_saved }
+
+  - name: bytes_served_total
+    label: "Bytes Served from Cache"
+    type: simple
+    type_params: { measure: bytes_served }
+
+  # ───────────────────────── KPI ─────────────────────────
+  - name: cache_hit_rate
+    label: "Build Cache Hit Rate (KPI)"
+    description: >
+      THE headline KPI: share of cacheable build tasks served from cache.
+      cache_hits / cacheable_tasks. Higher is better; this is what cache
+      investment is steered by.
+    type: ratio
+    type_params:
+      numerator: cache_hits
+      denominator: cacheable_tasks
+
+  # ──────────────────── derived / ratio metrics ────────────────────
+  - name: remote_execution_rate
+    label: "Remote Execution Rate"
+    description: Share of tasks distributed to remote helpers.
+    type: ratio
+    type_params:
+      numerator: remote_tasks
+      denominator: total_tasks
+
+  - name: cpu_hours_saved
+    label: "CPU Hours Saved by Cache"
+    description: CPU time avoided by cache hits, in hours.
+    type: derived
+    type_params:
+      expr: cpu_seconds_saved_total / 3600.0
+      metrics:
+        - name: cpu_seconds_saved_total
+
+  - name: cpu_efficiency
+    label: "CPU Efficiency (saved / total offered)"
+    description: cpu_seconds_saved / (cpu_seconds + cpu_seconds_saved).
+    type: derived
+    type_params:
+      expr: cpu_seconds_saved_total / nullif(cpu_seconds_total + cpu_seconds_saved_total, 0)
+      metrics:
+        - name: cpu_seconds_saved_total
+        - name: cpu_seconds_total
+
+  - name: gb_served_from_cache
+    label: "GB Served from Cache"
+    type: derived
+    type_params:
+      expr: bytes_served_total / 1e9
+      metrics:
+        - name: bytes_served_total

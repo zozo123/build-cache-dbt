@@ -1,0 +1,82 @@
+version: 2
+
+models:
+  - name: dim_agents
+    description: Agent (helper machine) dimension.
+    columns:
+      - name: agent_id
+        description: Primary key.
+        data_tests: [not_null, unique]
+      - name: agent_class
+        data_tests:
+          - accepted_values:
+              values: ['cloud', 'on_prem']
+
+  - name: fct_build_tasks
+    description: >
+      Task-grain fact and the semantic-layer consumption contract. One row per
+      build task, denormalized with build + agent dimensions.
+    columns:
+      - name: task_id
+        description: Primary key.
+        data_tests: [not_null, unique]
+      - name: build_id
+        data_tests:
+          - relationships:
+              to: ref('fct_builds')
+              field: build_id
+      - name: cache_status
+        data_tests:
+          - accepted_values:
+              values: ['hit', 'miss', 'skip']
+
+  - name: fct_builds
+    description: >
+      Build-grain fact: one row per build with cache + cpu rollups and a
+      per-build cache hit rate. Public, contract-enforced — the schema is a
+      promise to downstream consumers and breaks fail at build time.
+    config:
+      contract:
+        enforced: true
+      access: public
+    columns:
+      - name: build_id
+        description: Primary key — one row per build.
+        data_type: varchar
+        constraints: [{ type: not_null }]
+        data_tests: [unique]
+      - name: tenant
+        data_type: varchar
+      - name: project
+        data_type: varchar
+      - name: build_type
+        data_type: varchar
+      - name: build_date
+        data_type: date
+      - name: started_at
+        data_type: timestamp
+      - name: ib_version
+        data_type: varchar
+      - name: duration_seconds
+        data_type: double
+      - name: total_tasks
+        data_type: bigint
+      - name: cache_hits
+        data_type: bigint
+      - name: cache_misses
+        data_type: bigint
+      - name: cacheable_tasks
+        data_type: bigint
+      - name: remote_tasks
+        data_type: bigint
+      - name: cpu_seconds
+        data_type: double
+      - name: cpu_seconds_saved
+        data_type: double
+      - name: bytes_served
+        data_type: bigint
+      - name: active_agents
+        data_type: bigint
+      - name: cache_hit_rate
+        description: cache_hits / cacheable_tasks for this build (0–1).
+        data_type: double

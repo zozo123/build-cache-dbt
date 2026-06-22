@@ -1,0 +1,85 @@
+version: 2
+
+# MetricFlow semantic model over the task-grain fact. Defines the entities,
+# dimensions, and the 10 governed MEASURES that downstream metrics compose.
+semantic_models:
+  - name: build_tasks
+    description: Build-task grain semantic model for build-cache analytics.
+    model: ref('fct_build_tasks')
+    defaults:
+      agg_time_dimension: build_day
+
+    entities:
+      - name: task
+        type: primary
+        expr: task_id
+      - name: build
+        type: foreign
+        expr: build_id
+      - name: agent
+        type: foreign
+        expr: agent_id
+
+    dimensions:
+      - name: build_day
+        type: time
+        type_params:
+          time_granularity: day
+        expr: build_date
+      - name: tenant
+        type: categorical
+      - name: project
+        type: categorical
+      - name: build_type
+        type: categorical
+      - name: region
+        type: categorical
+      - name: agent_class
+        type: categorical
+      - name: task_kind
+        type: categorical
+      - name: cache_status
+        type: categorical
+
+    # ---- the 10 governed measures ----
+    measures:
+      - name: task_count                 # 1
+        description: Number of build tasks.
+        agg: sum
+        expr: task_count
+      - name: cache_hits                 # 2
+        description: Tasks served from cache.
+        agg: sum
+        expr: is_cache_hit
+      - name: cache_misses               # 3
+        description: Cacheable tasks that missed and were rebuilt.
+        agg: sum
+        expr: is_cache_miss
+      - name: cacheable_tasks            # 4
+        description: Tasks eligible for caching (the cache-hit-rate denominator).
+        agg: sum
+        expr: is_cacheable_int
+      - name: remote_tasks               # 5
+        description: Tasks distributed to remote helpers.
+        agg: sum
+        expr: is_remote
+      - name: cpu_seconds                # 6
+        description: Actual CPU seconds consumed.
+        agg: sum
+        expr: cpu_seconds
+      - name: cpu_seconds_saved          # 7
+        description: CPU seconds avoided by cache hits.
+        agg: sum
+        expr: cpu_seconds_saved
+      - name: bytes_served               # 8
+        description: Bytes served from cache.
+        agg: sum
+        expr: bytes_served
+      - name: build_count                # 9
+        description: Distinct builds covered.
+        agg: count_distinct
+        expr: build_id
+      - name: active_agents              # 10
+        description: Distinct agents that executed tasks.
+        agg: count_distinct
+        expr: agent_id

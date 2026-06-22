@@ -1,0 +1,61 @@
+name: dbt CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    name: dbt build (DuckDB)
+    runs-on: ubuntu-latest
+    env:
+      DBT_PROFILES_DIR: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dbt + MetricFlow
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate seed data
+        run: python scripts/generate_seeds.py
+
+      - name: dbt build (run + test + contracts)
+        run: dbt build --target ci
+
+      - name: dbt parse (validate semantic layer)
+        run: dbt parse --target ci
+
+      - name: Resolve KPI through the semantic layer
+        run: mf query --metrics cache_hit_rate,cpu_hours_saved --group-by metric_time__year --target ci
+
+  agent-guardrail:
+    name: agent-guardrail (execution-plane surfaces)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Flag changes that warrant a sandboxed run (ADR 0001)
+        run: |
+          base="origin/${{ github.base_ref }}"
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          changed=$(git diff --name-only "$base"...HEAD)
+          echo "Changed files:"; echo "$changed"
+          risky=$(echo "$changed" | grep -E '(^|/)macros/|packages\.ya?ml|dependencies\.ya?ml|\.py$' || true)
+          # Heuristic: hooks / run-operation introduced in the diff
+          hooks=$(git diff "$base"...HEAD | grep -E '^\+.*(pre.?hook|post.?hook|on-run-(start|end)|run_operation|run-operation)' || true)
+          if [ -n "$risky" ] || [ -n "$hooks" ]; then
+            echo "::warning title=Execution-plane change::This PR touches macros/hooks/packages/Python models. Per docs/adr/0001-where-to-run-dbt.md, execute it only in a sandboxed runtime and review the code-execution surfaces, not just the SELECTs."
+            echo "$risky"; echo "$hooks"
+          else
+            echo "No execution-plane surfaces touched — branch + DB role + CI confinement is sufficient."
+          fi
